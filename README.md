@@ -1,16 +1,20 @@
 # Reto práctico: flujo automatizado de compra en Demoblaze
 
+[![Pruebas E2E Demoblaze](https://github.com/Andreslittle/reto-flujo-automatizado-demoblaze/actions/workflows/pruebas-e2e.yml/badge.svg)](https://github.com/Andreslittle/reto-flujo-automatizado-demoblaze/actions/workflows/pruebas-e2e.yml)
+
 Suite de pruebas automatizadas para el flujo crítico de compra de la tienda de práctica [Demoblaze](https://www.demoblaze.com/index.html). La hice con **Playwright + JavaScript**, el patrón **Page Object Model (POM)** y el reporte en **Allure**.
 
 **Reporte Allure en línea:** https://andreslittle.github.io/reto-flujo-automatizado-demoblaze/
 (lo genera GitHub Actions en cada push a `main`)
+
+**Evidencias:** [evidencias/](evidencias/README.md), con capturas del reporte y el resultado de las 100 ejecuciones.
 
 ## Tareas del reto
 
 | Tarea | Cómo la resolví |
 |-------|-----------------|
 | 1. Entregar el flujo en un repositorio público | Este repositorio |
-| 2. Datos aleatorios en el registro para correr 100 veces sin que falle por "usuario ya existe" | [utils/generadorDatos.js](utils/generadorDatos.js): Faker + fecha en milisegundos. Se prueba con `npm run test:100` |
+| 2. Datos aleatorios en el registro para correr 100 veces sin que falle por "usuario ya existe" | [utils/generadorDatos.js](utils/generadorDatos.js): Faker + fecha en milisegundos. En GitHub Actions corrió [100 de 100 veces sin fallar](https://github.com/Andreslittle/reto-flujo-automatizado-demoblaze/actions/runs/50321256641) |
 | 3. Reporte de los tests con Allure | `allure-playwright` guarda los resultados y `allure-commandline` arma el reporte. También queda publicado en GitHub Pages |
 | 4. Suite del flujo de compra con POM, aserciones claras, código limpio y localizadores del framework (máximo 5 tests) | 5 tests: 1 camino feliz y 4 negativos (ver tabla de escenarios) |
 
@@ -88,6 +92,8 @@ Para comprobar que aguanta 100 ejecuciones seguidas:
 ```bash
 npm run test:100
 ```
+
+En GitHub Actions lo corrí con el workflow *Prueba de 100 ejecuciones*, sin reintentos: **100 de 100 exitosas y 100 usuarios distintos**. El detalle y la lista de usuarios están en [evidencias/](evidencias/README.md).
 
 ## Cómo ejecutarlo
 
