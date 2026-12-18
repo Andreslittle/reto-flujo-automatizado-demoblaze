@@ -1,0 +1,77 @@
+name: Pruebas E2E Demoblaze
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pruebas-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: Ejecutar pruebas y generar reporte Allure
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar Java (lo necesita Allure para generar el reporte)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar pruebas
+        run: npm test
+
+      # Aunque falle alguna prueba se genera y publica el reporte, para poder ver qué pasó
+      - name: Generar reporte Allure
+        if: ${{ !cancelled() }}
+        run: npm run allure:generar
+
+      - name: Guardar reporte como artefacto
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reporte-allure
+          path: allure-report
+          retention-days: 15
+
+      - name: Preparar reporte para GitHub Pages
+        if: ${{ !cancelled() }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: allure-report
+
+  publicar:
+    name: Publicar reporte en GitHub Pages
+    needs: pruebas
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - name: Publicar
+        id: despliegue
+        uses: actions/deploy-pages@v5

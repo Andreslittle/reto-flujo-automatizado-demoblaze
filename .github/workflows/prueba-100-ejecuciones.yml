@@ -1,0 +1,70 @@
+name: Prueba de 100 ejecuciones
+
+# Se lanza a mano desde la pestaña Actions. Sirve para comprobar que el registro con datos
+# aleatorios aguanta 100 ejecuciones seguidas sin el error "This user already exist."
+on:
+  workflow_dispatch:
+    inputs:
+      repeticiones:
+        description: Cuántas veces repetir el camino feliz
+        required: true
+        default: '100'
+
+jobs:
+  repetir:
+    name: Repetir el camino feliz
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      REPETICIONES: ${{ inputs.repeticiones }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar Java (lo necesita Allure)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Sin reintentos: si alguna vuelve a usar un usuario existente, tiene que fallar
+      - name: Ejecutar el camino feliz ${{ inputs.repeticiones }} veces
+        run: |
+          npx rimraf allure-results
+          npx playwright test tests/compra-exitosa.spec.js --repeat-each="$REPETICIONES" --retries=0 --workers=4
+
+      - name: Generar reporte Allure
+        if: ${{ !cancelled() }}
+        run: npm run allure:generar
+
+      - name: Resumen de la ejecución
+        if: ${{ !cancelled() }}
+        run: |
+          usuarios=$(grep -ho '"name":"Usuario","value":"[^"]*"' allure-results/*-result.json | sort -u | wc -l)
+          {
+            echo "## Prueba de $REPETICIONES ejecuciones del camino feliz"
+            echo ""
+            echo "| Total | Pasaron | Fallaron | Rotas | Usuarios distintos registrados |"
+            echo "|-------|---------|----------|-------|--------------------------------|"
+            jq -r --arg u "$usuarios" '.statistic | "| \(.total) | \(.passed) | \(.failed) | \(.broken) | \($u) |"' allure-report/widgets/summary.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar reporte Allure
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reporte-allure-100-ejecuciones
+          path: allure-report
+          retention-days: 30
