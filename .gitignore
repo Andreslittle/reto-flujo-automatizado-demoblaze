@@ -1,0 +1,9 @@
+node_modules/
+# Se generan en cada ejecución
+allure-results/
+allure-report/
+test-results/
+playwright-report/
+# PDF y archivos de la entrega en el LMS (no van al repositorio)
+entrega/
+.DS_Store
